@@ -1,3 +1,4 @@
+using SaludConecta.Alerts.Application.Ports;
 using SaludConecta.Alerts.Application.Queries;
 using SaludConecta.Alerts.Domain.Entities;
 using SaludConecta.Alerts.Domain.Enums;
@@ -22,6 +23,22 @@ public static class AlertAssembler
     public static AlertListResource ToListResource(GetPatientAlertsResult result) => new(
         Items: result.Items.Select(ToResource).ToList(),
         Message: result.Message);
+
+    public static IReadOnlyList<AlertEvidenceItemResource> ToEvidenceResources(
+        IReadOnlyList<ClinicalEvidenceItemDto> items) =>
+        items.Select(item => new AlertEvidenceItemResource(
+            ResourceId: item.ResourceId,
+            ResourceType: item.ResourceType,
+            Display: item.Display,
+            Value: item.Value,
+            Date: item.Date,
+            Provenance: new ProvenanceResource(
+                SourceId: item.Provenance.SourceId,
+                EstablishmentId: item.Provenance.EstablishmentId,
+                EstablishmentName: item.Provenance.EstablishmentName,
+                RecordedAt: item.Provenance.RecordedAt,
+                Author: item.Provenance.Author,
+                ValidationStatus: item.Provenance.ValidationStatus))).ToList();
 
     public static string ToContractPriority(AlertPriority priority) => priority switch
     {

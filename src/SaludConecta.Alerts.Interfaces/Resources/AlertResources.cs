@@ -19,3 +19,19 @@ public sealed record AlertResource(
 public sealed record AlertListResource(
     [property: JsonPropertyName("items")] IReadOnlyList<AlertResource> Items,
     [property: JsonPropertyName("message")] string? Message);
+
+public sealed record ProvenanceResource(
+    [property: JsonPropertyName("sourceId")] string SourceId,
+    [property: JsonPropertyName("establishmentId")] string? EstablishmentId,
+    [property: JsonPropertyName("establishmentName")] string EstablishmentName,
+    [property: JsonPropertyName("recordedAt")] DateTimeOffset? RecordedAt,
+    [property: JsonPropertyName("author")] string? Author,
+    [property: JsonPropertyName("validationStatus")] string? ValidationStatus);
+
+public sealed record AlertEvidenceItemResource(
+    [property: JsonPropertyName("resourceId")] Guid ResourceId,
+    [property: JsonPropertyName("resourceType")] string ResourceType,
+    [property: JsonPropertyName("display")] string Display,
+    [property: JsonPropertyName("value")] string? Value,
+    [property: JsonPropertyName("date")] DateTimeOffset? Date,
+    [property: JsonPropertyName("provenance")] ProvenanceResource Provenance);
