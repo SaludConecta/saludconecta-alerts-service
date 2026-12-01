@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludConecta.Alerts.Application.Abstractions;
+using SaludConecta.Alerts.Application.Commands;
 using SaludConecta.Alerts.Application.Ports;
 using SaludConecta.Alerts.Application.Queries;
 using SaludConecta.Alerts.Domain.Entities;
@@ -20,15 +21,21 @@ public sealed class AlertsController : ControllerBase
     private readonly IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult> _getPatientAlertsHandler;
     private readonly IQueryHandler<GetAlertDetailQuery, Alert> _getAlertDetailHandler;
     private readonly IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>> _getAlertEvidenceHandler;
+    private readonly ICommandHandler<ReviewAlertCommand, AlertReview> _reviewAlertHandler;
+    private readonly IQueryHandler<GetAlertReviewsQuery, IReadOnlyList<AlertReview>> _getAlertReviewsHandler;
 
     public AlertsController(
         IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult> getPatientAlertsHandler,
         IQueryHandler<GetAlertDetailQuery, Alert> getAlertDetailHandler,
-        IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>> getAlertEvidenceHandler)
+        IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>> getAlertEvidenceHandler,
+        ICommandHandler<ReviewAlertCommand, AlertReview> reviewAlertHandler,
+        IQueryHandler<GetAlertReviewsQuery, IReadOnlyList<AlertReview>> getAlertReviewsHandler)
     {
         _getPatientAlertsHandler = getPatientAlertsHandler;
         _getAlertDetailHandler = getAlertDetailHandler;
         _getAlertEvidenceHandler = getAlertEvidenceHandler;
+        _reviewAlertHandler = reviewAlertHandler;
+        _getAlertReviewsHandler = getAlertReviewsHandler;
     }
 
     [HttpGet("/api/v1/patients/{patientId:guid}/alerts")]
@@ -98,6 +105,59 @@ public sealed class AlertsController : ControllerBase
         return Ok(AlertAssembler.ToEvidenceResources(evidence));
     }
 
+    [HttpPost("/api/v1/alerts/{alertId:guid}/reviews")]
+    [ProducesResponseType(typeof(AlertReviewResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AlertReviewResource>> CreateAlertReviewAsync(
+        [FromRoute] Guid alertId,
+        [FromBody] CreateReviewResource? body,
+        CancellationToken cancellationToken = default)
+    {
+        if (body is null)
+        {
+            throw new DomainValidationException("El cuerpo de la solicitud es obligatorio.");
+        }
+
+        var decision = ParseDecision(body.Decision);
+        var (actorId, actorRole) = GetActorClaims();
+        var correlationId = GetCorrelationId();
+
+        var review = await _reviewAlertHandler.HandleAsync(
+            new ReviewAlertCommand(
+                AlertId: alertId,
+                ReviewerId: actorId,
+                ReviewerRole: actorRole,
+                Decision: decision,
+                Observation: body.Observation,
+                CorrelationId: correlationId),
+            cancellationToken);
+
+        var resource = AlertAssembler.ToReviewResource(review);
+        return Created($"/api/v1/alerts/{alertId:D}/reviews", resource);
+    }
+
+    [HttpGet("/api/v1/alerts/{alertId:guid}/reviews")]
+    [ProducesResponseType(typeof(IReadOnlyList<AlertReviewResource>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<AlertReviewResource>>> GetAlertReviewsAsync(
+        [FromRoute] Guid alertId,
+        CancellationToken cancellationToken = default)
+    {
+        var (actorId, actorRole) = GetActorClaims();
+        var correlationId = GetCorrelationId();
+
+        var reviews = await _getAlertReviewsHandler.HandleAsync(
+            new GetAlertReviewsQuery(alertId, actorId, actorRole, correlationId),
+            cancellationToken);
+
+        return Ok(reviews.Select(AlertAssembler.ToReviewResource).ToList());
+    }
+
     private (Guid ActorId, string Role) GetActorClaims()
     {
         var sub = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -151,6 +211,32 @@ public sealed class AlertsController : ControllerBase
                 new Dictionary<string, string[]>
                 {
                     ["status"] = ["Valores permitidos: NEW, REVIEWED."]
+                })
+        };
+    }
+
+    private static ReviewDecision ParseDecision(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new DomainValidationException(
+                "La decisión es obligatoria.",
+                new Dictionary<string, string[]>
+                {
+                    ["decision"] = ["Valores permitidos: CONFIRMED, DISMISSED, NEEDS_FOLLOW_UP."]
+                });
+        }
+
+        return value.Trim().ToUpperInvariant() switch
+        {
+            "CONFIRMED" => ReviewDecision.Confirmed,
+            "DISMISSED" => ReviewDecision.Dismissed,
+            "NEEDS_FOLLOW_UP" => ReviewDecision.NeedsFollowUp,
+            _ => throw new DomainValidationException(
+                "Decisión inválida. Valores permitidos: CONFIRMED, DISMISSED, NEEDS_FOLLOW_UP.",
+                new Dictionary<string, string[]>
+                {
+                    ["decision"] = ["Valores permitidos: CONFIRMED, DISMISSED, NEEDS_FOLLOW_UP."]
                 })
         };
     }
