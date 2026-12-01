@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SaludConecta.Alerts.Application.Abstractions;
 using SaludConecta.Alerts.Application.Commands;
 using SaludConecta.Alerts.Application.Ports;
+using SaludConecta.Alerts.Application.Queries;
 using SaludConecta.Alerts.Domain.Repositories;
 using SaludConecta.Alerts.Domain.Rules;
 using SaludConecta.Alerts.Infrastructure.Configuration;
@@ -45,8 +46,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IInconsistencyRule, DuplicateActiveMedicationRule>();
         services.AddSingleton<IInconsistencyRule, CriticalObservationResultRule>();
 
-        // Application command handlers
+        // Application command & query handlers
         services.AddScoped<ICommandHandler<EvaluatePatientAlertsCommand, EvaluatePatientAlertsResult>, EvaluatePatientAlertsCommandHandler>();
+        services.AddScoped<IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult>, GetPatientAlertsQueryHandler>();
 
         // HTTP Clients
         services.AddHttpClient<IServiceTokenProvider, ServiceTokenProvider>((serviceProvider, client) =>
@@ -61,6 +63,13 @@ public static class InfrastructureServiceCollectionExtensions
             var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
             client.BaseAddress = new Uri(servicesOptions.Integration);
             client.Timeout = TimeSpan.FromSeconds(15);
+        });
+
+        services.AddHttpClient<IConsentServiceClient, ConsentServiceHttpClient>((serviceProvider, client) =>
+        {
+            var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
+            client.BaseAddress = new Uri(servicesOptions.Consent);
+            client.Timeout = TimeSpan.FromSeconds(10);
         });
 
         // RabbitMQ background services
