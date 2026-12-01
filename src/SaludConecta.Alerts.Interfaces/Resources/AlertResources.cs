@@ -35,3 +35,18 @@ public sealed record AlertEvidenceItemResource(
     [property: JsonPropertyName("value")] string? Value,
     [property: JsonPropertyName("date")] DateTimeOffset? Date,
     [property: JsonPropertyName("provenance")] ProvenanceResource Provenance);
+
+public sealed record CreateReviewResource(
+    [property: JsonPropertyName("decision")] string? Decision,
+    [property: JsonPropertyName("observation")] string? Observation);
+
+public sealed record ReviewerResource(
+    [property: JsonPropertyName("id")] Guid Id,
+    [property: JsonPropertyName("fullName")] string FullName);
+
+public sealed record AlertReviewResource(
+    [property: JsonPropertyName("reviewId")] Guid ReviewId,
+    [property: JsonPropertyName("decision")] string Decision,
+    [property: JsonPropertyName("observation")] string Observation,
+    [property: JsonPropertyName("reviewer")] ReviewerResource Reviewer,
+    [property: JsonPropertyName("reviewedAt")] DateTimeOffset ReviewedAt);

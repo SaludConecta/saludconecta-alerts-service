@@ -54,4 +54,21 @@ public static class AlertAssembler
         AlertStatus.Reviewed => "REVIEWED",
         _ => "NEW"
     };
+
+    public static AlertReviewResource ToReviewResource(AlertReview review) => new(
+        ReviewId: review.ReviewId,
+        Decision: ToContractDecision(review.Decision),
+        Observation: review.Observation.Value,
+        Reviewer: new ReviewerResource(
+            Id: review.ReviewerId,
+            FullName: review.ReviewerFullName),
+        ReviewedAt: review.ReviewedAt);
+
+    public static string ToContractDecision(ReviewDecision decision) => decision switch
+    {
+        ReviewDecision.Confirmed => "CONFIRMED",
+        ReviewDecision.Dismissed => "DISMISSED",
+        ReviewDecision.NeedsFollowUp => "NEEDS_FOLLOW_UP",
+        _ => "DISMISSED"
+    };
 }

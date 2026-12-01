@@ -48,12 +48,21 @@ public static class InfrastructureServiceCollectionExtensions
 
         // Application command & query handlers
         services.AddScoped<ICommandHandler<EvaluatePatientAlertsCommand, EvaluatePatientAlertsResult>, EvaluatePatientAlertsCommandHandler>();
+        services.AddScoped<ICommandHandler<ReviewAlertCommand, SaludConecta.Alerts.Domain.Entities.AlertReview>, ReviewAlertCommandHandler>();
         services.AddScoped<IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult>, GetPatientAlertsQueryHandler>();
         services.AddScoped<IQueryHandler<GetAlertDetailQuery, SaludConecta.Alerts.Domain.Entities.Alert>, GetAlertDetailQueryHandler>();
         services.AddScoped<IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>>, GetAlertEvidenceQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAlertReviewsQuery, IReadOnlyList<SaludConecta.Alerts.Domain.Entities.AlertReview>>, GetAlertReviewsQueryHandler>();
 
         // HTTP Clients
         services.AddHttpClient<IServiceTokenProvider, ServiceTokenProvider>((serviceProvider, client) =>
+        {
+            var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
+            client.BaseAddress = new Uri(servicesOptions.Iam);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.AddHttpClient<IIamServiceClient, IamServiceHttpClient>((serviceProvider, client) =>
         {
             var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
             client.BaseAddress = new Uri(servicesOptions.Iam);

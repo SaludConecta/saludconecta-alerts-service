@@ -14,7 +14,7 @@ public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.ToTable("alerts");
 
         builder.HasKey(a => a.AlertId);
-        builder.Property(a => a.AlertId).HasColumnName("alert_id");
+        builder.Property(a => a.AlertId).HasColumnName("alert_id").ValueGeneratedNever();
         builder.Property(a => a.PatientId).HasColumnName("patient_id").IsRequired();
 
         builder.OwnsOne(a => a.Rule, rule =>
@@ -85,7 +85,7 @@ public sealed class EvidenceReferenceConfiguration : IEntityTypeConfiguration<Ev
         builder.ToTable("alert_evidence_references");
 
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Id).HasColumnName("id");
+        builder.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(e => e.AlertId).HasColumnName("alert_id").IsRequired();
         builder.Property(e => e.ResourceId).HasColumnName("resource_id").IsRequired();
         builder.Property(e => e.ResourceType).HasColumnName("resource_type").HasMaxLength(64).IsRequired();
@@ -102,7 +102,7 @@ public sealed class AlertReviewConfiguration : IEntityTypeConfiguration<AlertRev
         builder.ToTable("alert_reviews");
 
         builder.HasKey(r => r.ReviewId);
-        builder.Property(r => r.ReviewId).HasColumnName("review_id");
+        builder.Property(r => r.ReviewId).HasColumnName("review_id").ValueGeneratedNever();
         builder.Property(r => r.AlertId).HasColumnName("alert_id").IsRequired();
         builder.Property(r => r.ReviewerId).HasColumnName("reviewer_id").IsRequired();
         builder.Property(r => r.ReviewerFullName).HasColumnName("reviewer_full_name").HasMaxLength(200).IsRequired();
