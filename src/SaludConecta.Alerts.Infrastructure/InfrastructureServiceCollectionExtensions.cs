@@ -49,6 +49,8 @@ public static class InfrastructureServiceCollectionExtensions
         // Application command & query handlers
         services.AddScoped<ICommandHandler<EvaluatePatientAlertsCommand, EvaluatePatientAlertsResult>, EvaluatePatientAlertsCommandHandler>();
         services.AddScoped<IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult>, GetPatientAlertsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAlertDetailQuery, SaludConecta.Alerts.Domain.Entities.Alert>, GetAlertDetailQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>>, GetAlertEvidenceQueryHandler>();
 
         // HTTP Clients
         services.AddHttpClient<IServiceTokenProvider, ServiceTokenProvider>((serviceProvider, client) =>
@@ -70,6 +72,13 @@ public static class InfrastructureServiceCollectionExtensions
             var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
             client.BaseAddress = new Uri(servicesOptions.Consent);
             client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.AddHttpClient<IConsultationServiceClient, ConsultationServiceHttpClient>((serviceProvider, client) =>
+        {
+            var servicesOptions = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServicesOptions>>().Value;
+            client.BaseAddress = new Uri(servicesOptions.Consultation);
+            client.Timeout = TimeSpan.FromSeconds(15);
         });
 
         // RabbitMQ background services

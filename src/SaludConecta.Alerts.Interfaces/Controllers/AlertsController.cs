@@ -2,7 +2,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludConecta.Alerts.Application.Abstractions;
+using SaludConecta.Alerts.Application.Ports;
 using SaludConecta.Alerts.Application.Queries;
+using SaludConecta.Alerts.Domain.Entities;
 using SaludConecta.Alerts.Domain.Enums;
 using SaludConecta.Alerts.Domain.Exceptions;
 using SaludConecta.Alerts.Interfaces.Assemblers;
@@ -16,11 +18,17 @@ namespace SaludConecta.Alerts.Interfaces.Controllers;
 public sealed class AlertsController : ControllerBase
 {
     private readonly IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult> _getPatientAlertsHandler;
+    private readonly IQueryHandler<GetAlertDetailQuery, Alert> _getAlertDetailHandler;
+    private readonly IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>> _getAlertEvidenceHandler;
 
     public AlertsController(
-        IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult> getPatientAlertsHandler)
+        IQueryHandler<GetPatientAlertsQuery, GetPatientAlertsResult> getPatientAlertsHandler,
+        IQueryHandler<GetAlertDetailQuery, Alert> getAlertDetailHandler,
+        IQueryHandler<GetAlertEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>> getAlertEvidenceHandler)
     {
         _getPatientAlertsHandler = getPatientAlertsHandler;
+        _getAlertDetailHandler = getAlertDetailHandler;
+        _getAlertEvidenceHandler = getAlertEvidenceHandler;
     }
 
     [HttpGet("/api/v1/patients/{patientId:guid}/alerts")]
@@ -50,6 +58,44 @@ public sealed class AlertsController : ControllerBase
             cancellationToken);
 
         return Ok(AlertAssembler.ToListResource(result));
+    }
+
+    [HttpGet("/api/v1/alerts/{alertId:guid}")]
+    [ProducesResponseType(typeof(AlertResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AlertResource>> GetAlertDetailAsync(
+        [FromRoute] Guid alertId,
+        CancellationToken cancellationToken = default)
+    {
+        var (actorId, actorRole) = GetActorClaims();
+        var correlationId = GetCorrelationId();
+
+        var alert = await _getAlertDetailHandler.HandleAsync(
+            new GetAlertDetailQuery(alertId, actorId, actorRole, correlationId),
+            cancellationToken);
+
+        return Ok(AlertAssembler.ToResource(alert));
+    }
+
+    [HttpGet("/api/v1/alerts/{alertId:guid}/evidence")]
+    [ProducesResponseType(typeof(IReadOnlyList<AlertEvidenceItemResource>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<AlertEvidenceItemResource>>> GetAlertEvidenceAsync(
+        [FromRoute] Guid alertId,
+        CancellationToken cancellationToken = default)
+    {
+        var (actorId, actorRole) = GetActorClaims();
+        var correlationId = GetCorrelationId();
+
+        var evidence = await _getAlertEvidenceHandler.HandleAsync(
+            new GetAlertEvidenceQuery(alertId, actorId, actorRole, correlationId),
+            cancellationToken);
+
+        return Ok(AlertAssembler.ToEvidenceResources(evidence));
     }
 
     private (Guid ActorId, string Role) GetActorClaims()
