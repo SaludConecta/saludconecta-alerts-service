@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/TestResults/
+tests/
+.git/
+.github/
+.claude/
+*.md
+Dockerfile
+.dockerignore
+render.yaml
