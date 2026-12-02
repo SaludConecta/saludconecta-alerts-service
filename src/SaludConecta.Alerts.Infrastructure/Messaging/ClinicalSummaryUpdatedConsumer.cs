@@ -66,13 +66,7 @@ public sealed class ClinicalSummaryUpdatedConsumer : BackgroundService
 
     private async Task ConsumeLoopAsync(CancellationToken stoppingToken)
     {
-        var factory = new ConnectionFactory
-        {
-            HostName = _options.Host,
-            Port = _options.Port,
-            UserName = _options.Username,
-            Password = _options.Password
-        };
+        var factory = _options.CreateConnectionFactory("alerts-service.consumer");
 
         await using var connection = await factory.CreateConnectionAsync(stoppingToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);

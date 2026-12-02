@@ -1,0 +1,54 @@
+# Render Blueprint: saludconecta-alerts-service (free tier).
+# Values marked "sync: false" are entered in the Render dashboard; never commit them.
+services:
+  - type: web
+    name: saludconecta-alerts-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Shared Render PostgreSQL instance, own database (alerts_db). Npgsql key-value format.
+      - key: ConnectionStrings__Default
+        sync: false
+      # CloudAMQP (AMQPS)
+      - key: RabbitMq__Host
+        sync: false
+      - key: RabbitMq__Port
+        value: "5671"
+      - key: RabbitMq__UseTls
+        value: "true"
+      - key: RabbitMq__VirtualHost
+        sync: false
+      - key: RabbitMq__Username
+        sync: false
+      - key: RabbitMq__Password
+        sync: false
+      - key: RabbitMq__ExchangeName
+        value: saludconecta.events
+      # JWT validation (IAM)
+      - key: Auth__Issuer
+        value: saludconecta-iam
+      - key: Auth__Audience
+        value: saludconecta-api
+      - key: Auth__JwksUrl
+        sync: false
+      # Other services (public Render URLs)
+      - key: Services__Iam
+        sync: false
+      - key: Services__Consent
+        sync: false
+      - key: Services__Integration
+        sync: false
+      - key: Services__Consultation
+        sync: false
+      - key: ServiceClient__ClientId
+        value: alerts-service
+      - key: ServiceClient__ClientSecret
+        sync: false
