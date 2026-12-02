@@ -79,13 +79,7 @@ public sealed class OutboxPublisherBackgroundService : BackgroundService
         if (pending.Count == 0)
             return;
 
-        var factory = new ConnectionFactory
-        {
-            HostName = _options.Host,
-            Port = _options.Port,
-            UserName = _options.Username,
-            Password = _options.Password
-        };
+        var factory = _options.CreateConnectionFactory("alerts-service.outbox");
 
         await using var connection = await factory.CreateConnectionAsync(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
